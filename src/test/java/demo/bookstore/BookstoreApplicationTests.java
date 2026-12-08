@@ -1,0 +1,70 @@
+package demo.bookstore;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.isNotNull;
+
+import java.net.URI;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import com.jayway.jsonpath.DocumentContext;
+import com.jayway.jsonpath.JsonPath;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureTestRestTemplate
+class BookstoreApplicationTests {
+
+    @Autowired
+    TestRestTemplate restTemplate;
+
+    @Test
+    void shouldReturnABookWhenDataIsFound() {
+        ResponseEntity<String> response = restTemplate.getForEntity("/books/1", String.class);
+        System.out.println(response.getBody());   // shows the server's error
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+      
+        DocumentContext documentContext = JsonPath.parse(response.getBody());
+
+        Number id = documentContext.read("$.id");
+        assertThat(id).isEqualTo(1);
+
+        String title = documentContext.read("$.title");
+        assertThat(title).isEqualTo("game of thrones");
+    }
+
+    @Test 
+    void shouldNotReturnABookWithAnUnknownId(){
+        ResponseEntity<String> response = restTemplate.getForEntity("/books/9999", String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody()).isBlank();
+    }
+
+    // create new data testing
+    @Test
+    void shouldCreatNewData(){
+        // first : we will send new data
+        // the id will be null , the server will creat it
+        Book newBook = new Book(null, "Red Dead Redemption 2", "Rockstar");
+        ResponseEntity<Void> createResponse = restTemplate.postForEntity("/books", newBook, Void.class);
+        assertThat(createResponse.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        
+        // Second : get the data by location
+        // should return OK
+        URI LocationOfNewBook = createResponse.getHeaders().getLocation();
+        ResponseEntity<String> response = restTemplate.getForEntity(LocationOfNewBook, String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        // Read the value
+        DocumentContext documentContext = JsonPath.parse(response.getBody());
+        Number id = documentContext.read("$.id");
+        String title = documentContext.read("$.title");
+        assertThat(id).isNotNull();
+        assertThat(title).isEqualTo("Red Dead Redemption 2");
+    }
+}
