@@ -6,7 +6,13 @@ import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Optional;
+
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,6 +53,20 @@ public class BookStoreController {
      .toUri();
      // sends 201 + Location
      return ResponseEntity.created(LocationOfNewBook).build();
+     }
+
+     // pagination and sorting method
+     @GetMapping 
+     // ResponseEntity<List<Book>> is an HTTP response whose body is a list of books
+     public ResponseEntity<List<Book>> findAll(Pageable pageable){
+      Page<Book> page = bookRepository.findAll(
+        PageRequest.of(
+          pageable.getPageNumber(),
+          pageable.getPageSize(),
+          pageable.getSortOr(Sort.by(Sort.Direction.ASC, "title"))
+        )
+      );
+      return ResponseEntity.ok(page.getContent());
      }
 
      

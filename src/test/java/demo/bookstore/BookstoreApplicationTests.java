@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.isNotNull;
 
 import java.net.URI;
 
+import net.minidev.json.JSONArray;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.TestRestTemplate;
@@ -67,4 +68,19 @@ class BookstoreApplicationTests {
         assertThat(id).isNotNull();
         assertThat(title).isEqualTo("Red Dead Redemption 2");
     }
+
+    // test pagnation and sorting (Default values test)
+      @Test 
+      void shouldReturnASortedPageOfCashCardsWithNoParametersAndUseDefaultValues(){
+        ResponseEntity<String> response = restTemplate.getForEntity("/books", String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        DocumentContext documentContext = JsonPath.parse(response.getBody());
+        // to read all pages
+        JSONArray pages = documentContext.read("$[*]");
+        assertThat(pages.size()).isEqualTo(4);
+        // $[*].title means read every title from the array
+        JSONArray titles = documentContext.read("$[*].title");
+       assertThat(titles).containsExactly("Red Dead Redemption 2","The rings of power","game of thrones","harry potter");
+      }
 }
