@@ -6,7 +6,7 @@ import org.springframework.data.relational.core.mapping.Table;
 /**
  * UserRepository
  */
-@Table("APPUSER")
+@Table("APP_USER")
 public record User(@Id Long id, String username, String email, String password, String role) {
 } 
 

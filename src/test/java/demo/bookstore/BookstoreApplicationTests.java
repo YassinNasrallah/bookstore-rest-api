@@ -26,12 +26,14 @@ class BookstoreApplicationTests {
 
     @Test
     void shouldReturnABookWhenDataIsFound() {
-        ResponseEntity<String> response = restTemplate.getForEntity("/books/1", String.class);
+        // authed() it send request with login information
+        // RestTemplate send request without log in
+        ResponseEntity<String> response = authed().getForEntity("/books/1", String.class);
         System.out.println(response.getBody());   // shows the server's error
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
       
         DocumentContext documentContext = JsonPath.parse(response.getBody());
-
+        
         Number id = documentContext.read("$.id");
         assertThat(id).isEqualTo(1);
 
@@ -41,7 +43,7 @@ class BookstoreApplicationTests {
 
     @Test 
     void shouldNotReturnABookWithAnUnknownId(){
-        ResponseEntity<String> response = restTemplate.getForEntity("/books/9999", String.class);
+        ResponseEntity<String> response = authed().getForEntity("/books/9999", String.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getBody()).isBlank();
     }
@@ -52,13 +54,13 @@ class BookstoreApplicationTests {
         // first : we will send new data
         // the id will be null , the server will creat it
         Book newBook = new Book(null, "Red Dead Redemption 2", "Rockstar");
-        ResponseEntity<Void> createResponse = restTemplate.postForEntity("/books", newBook, Void.class);
+        ResponseEntity<Void> createResponse = authed().postForEntity("/books", newBook, Void.class);
         assertThat(createResponse.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         
         // Second : get the data by location
         // should return OK
         URI LocationOfNewBook = createResponse.getHeaders().getLocation();
-        ResponseEntity<String> response = restTemplate.getForEntity(LocationOfNewBook, String.class);
+        ResponseEntity<String> response = authed().getForEntity(LocationOfNewBook, String.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
         // Read the value
@@ -72,7 +74,7 @@ class BookstoreApplicationTests {
     // test pagnation and sorting (Default values test)
       @Test 
       void shouldReturnASortedPageOfCashCardsWithNoParametersAndUseDefaultValues(){
-        ResponseEntity<String> response = restTemplate.getForEntity("/books", String.class);
+        ResponseEntity<String> response = authed().getForEntity("/books", String.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
         DocumentContext documentContext = JsonPath.parse(response.getBody());
@@ -83,4 +85,28 @@ class BookstoreApplicationTests {
         JSONArray titles = documentContext.read("$[*].title");
        assertThat(titles).containsExactly("Red Dead Redemption 2","The rings of power","game of thrones","harry potter");
       }
+      
+    // Returns a TestRestTemplate that sends Basic Auth with every request
+    private TestRestTemplate authed(){
+        return restTemplate.withBasicAuth("yassin", "abc123");
+    }
+    
+    // WHEN USER NOT FOUND OR USER SEND NO CREDENTIALS
+    @Test
+    void shouldRejectUsersWhoAreNotAuthenticated(){
+        ResponseEntity<String> response = restTemplate.getForEntity("/books/1", String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+    
+    // REJECT IF PASSWORD INCORECT
+    @Test
+    void shouldRejectWrongPasword(){
+        ResponseEntity<String> response = restTemplate
+        .withBasicAuth("yassin", "wrong-pswrd")
+        .getForEntity("/books/1", String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+    
+
+
 }
