@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -85,6 +87,8 @@ class BookstoreApplicationTests {
         JSONArray titles = documentContext.read("$[*].title");
        assertThat(titles).containsExactly("Red Dead Redemption 2","The rings of power","game of thrones","harry potter");
       }
+
+      
       
     // Returns a TestRestTemplate that sends Basic Auth with every request
     private TestRestTemplate authed(){
@@ -106,6 +110,8 @@ class BookstoreApplicationTests {
         .getForEntity("/books/1", String.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
+
+
     
 
 

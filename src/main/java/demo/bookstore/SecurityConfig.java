@@ -2,6 +2,7 @@ package demo.bookstore;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -20,10 +21,14 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
+          // starts the rules for who can access what
           .authorizeHttpRequests(request -> request
             // any url under /books/ need a logged in user
-            .requestMatchers("/books/**")
-            .authenticated()
+            // only admin can post , delete or updata data
+            .requestMatchers(HttpMethod.POST,"/books/**").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.DELETE, "/books/**").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.PATCH, "/books/**").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.PUT, "/books/**").hasRole("ADMIN")
           )
           // sent username and pswrd in the autho header
           .httpBasic(Customizer.withDefaults())
