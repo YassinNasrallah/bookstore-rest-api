@@ -8,6 +8,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
@@ -27,8 +28,11 @@ public class SecurityConfig {
             // only admin can post , delete or updata data
             .requestMatchers(HttpMethod.POST,"/books/**").hasRole("ADMIN")
             .requestMatchers(HttpMethod.DELETE, "/books/**").hasRole("ADMIN")
-            .requestMatchers(HttpMethod.PATCH, "/books/**").hasRole("ADMIN")
             .requestMatchers(HttpMethod.PUT, "/books/**").hasRole("ADMIN")
+             // the normal users can read only
+            .requestMatchers(HttpMethod.GET, "/books/**").hasAnyRole("ADMIN", "USER")  
+            // anything else is blocked
+            .anyRequest().denyAll()
           )
           // sent username and pswrd in the autho header
           .httpBasic(Customizer.withDefaults())
@@ -49,7 +53,7 @@ public class SecurityConfig {
       // keep user in memory
     return new InMemoryUserDetailsManager(user);
     }
-    
+    // This code creates a BCrypt password encoder
     @Bean
     PasswordEncoder passwordEncoder(){
       return new BCryptPasswordEncoder();

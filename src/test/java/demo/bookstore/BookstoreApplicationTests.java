@@ -52,7 +52,7 @@ class BookstoreApplicationTests {
 
     // create new data testing
     @Test
-    void shouldCreatNewData(){
+    void shouldAllowAdminToCreateABook(){
         // first : we will send new data
         // the id will be null , the server will creat it
         Book newBook = new Book(null, "Red Dead Redemption 2", "Rockstar");
@@ -71,6 +71,32 @@ class BookstoreApplicationTests {
         String title = documentContext.read("$.title");
         assertThat(id).isNotNull();
         assertThat(title).isEqualTo("Red Dead Redemption 2");
+    }
+
+    @Test
+    void shouldNotAllowUserToCreateABook(){
+        ResponseEntity<Void> response = authed()
+        .exchange("/books", HttpMethod.POST, null, Void.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void shouldNotAllowUserToDeleteABook(){
+        ResponseEntity<Void> response = authed()
+        .exchange("/books", HttpMethod.DELETE, null, Void.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        
+        // PROVE THAT DATA NOT DELETED
+        ResponseEntity<String> checkdata = authed()
+        .getForEntity("/books/1", String.class);
+        assertThat(checkdata.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void shouldNotAllowUsersToUpdateAbook(){
+        ResponseEntity<Void> response = authed()
+        .exchange("/books/1", HttpMethod.PATCH, null, Void.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 
     // test pagnation and sorting (Default values test)
