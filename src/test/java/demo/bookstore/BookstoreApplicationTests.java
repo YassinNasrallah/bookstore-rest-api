@@ -15,6 +15,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.annotation.DirtiesContext;
 
 import com.jayway.jsonpath.DocumentContext;
 import com.jayway.jsonpath.JsonPath;
@@ -72,17 +73,48 @@ class BookstoreApplicationTests {
         assertThat(id).isNotNull();
         assertThat(title).isEqualTo("Red Dead Redemption 2");
     }
+     
+    @Test
+    @DirtiesContext //Spring resets the app and database afterwards and other tests start clean.
+    // we want to fix a mistake 
+    void shouldAllowAdminToUpdateAbook(){
+        // send new data with new author, id and title are null because we dont want to change it
+       Book UpdateBook = new Book(null, "The rings of power", "JK Rowling");
+       HttpEntity<Book> request = new HttpEntity<>(UpdateBook);
+
+       ResponseEntity<Void> response = authed()
+       .exchange("/books/3", HttpMethod.PUT, request, Void.class);
+
+       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+
+       // get the new updated
+       ResponseEntity<String> getNewData = authed()
+       .getForEntity("/books/3", String.class);
+        assertThat(getNewData.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        // Read new data
+        DocumentContext documentContext = JsonPath.parse(getNewData.getBody());
+        Number id = documentContext.read("$.id");
+        
+        String title = documentContext.read("$.title");
+       
+        String author = documentContext.read("$.author");
+        assertThat(id).isEqualTo(3);
+         assertThat(title).isEqualTo("The rings of power");
+        assertThat(author).isEqualTo("JK Rowling");
+       
+    }
 
     @Test
     void shouldNotAllowUserToCreateABook(){
-        ResponseEntity<Void> response = authed()
+        ResponseEntity<Void> response = user()
         .exchange("/books", HttpMethod.POST, null, Void.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 
     @Test
     void shouldNotAllowUserToDeleteABook(){
-        ResponseEntity<Void> response = authed()
+        ResponseEntity<Void> response = user()
         .exchange("/books", HttpMethod.DELETE, null, Void.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         
@@ -94,7 +126,7 @@ class BookstoreApplicationTests {
 
     @Test
     void shouldNotAllowUsersToUpdateAbook(){
-        ResponseEntity<Void> response = authed()
+        ResponseEntity<Void> response = user()
         .exchange("/books/1", HttpMethod.PATCH, null, Void.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
@@ -108,10 +140,10 @@ class BookstoreApplicationTests {
         DocumentContext documentContext = JsonPath.parse(response.getBody());
         // to read all pages
         JSONArray pages = documentContext.read("$[*]");
-        assertThat(pages.size()).isEqualTo(4);
+        assertThat(pages.size()).isEqualTo(3);
         // $[*].title means read every title from the array
         JSONArray titles = documentContext.read("$[*].title");
-       assertThat(titles).containsExactly("Red Dead Redemption 2","The rings of power","game of thrones","harry potter");
+       assertThat(titles).containsExactly("The rings of power","game of thrones","harry potter");
       }
 
       
@@ -121,6 +153,9 @@ class BookstoreApplicationTests {
         return restTemplate.withBasicAuth("yassin", "abc123");
     }
     
+    private TestRestTemplate user(){
+        return restTemplate.withBasicAuth("omaima", "abc123");
+    }
     // WHEN USER NOT FOUND OR USER SEND NO CREDENTIALS
     @Test
     void shouldRejectUsersWhoAreNotAuthenticated(){

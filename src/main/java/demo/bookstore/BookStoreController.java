@@ -6,6 +6,7 @@ import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
+import java.security.Principal;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 
@@ -68,6 +70,22 @@ public class BookStoreController {
         )
       );
       return ResponseEntity.ok(page.getContent());
+     }
+     // update library
+     @PutMapping("/{requestedId}")
+     public ResponseEntity<Void> putNewData(
+      @PathVariable Long requestedId,
+      @RequestBody Book booklibraryUpdate
+      // remove principal cause security confige will handle login
+     ){
+       Book exciting = bookRepository.findById(requestedId).orElse(null);
+       if(exciting == null)
+       {
+        return ResponseEntity.notFound().build();
+       }
+       Book update = new Book(exciting.id(), booklibraryUpdate.title(), booklibraryUpdate.author());
+       bookRepository.save(update);
+       return ResponseEntity.noContent().build();
      }
 
      // create users

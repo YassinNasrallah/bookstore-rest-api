@@ -44,14 +44,22 @@ public class SecurityConfig {
     @Bean
     // PasswordEncoder : pswrd is never stored as plain text
     UserDetailsService testOnlyUsers(PasswordEncoder passwordEncoder){
-      User.UserBuilder users = User.builder();
-      UserDetails user = users
+      User.UserBuilder admin = User.builder();
+      UserDetails Admin = admin
       .username("yassin")
+      .password(passwordEncoder.encode("abc123"))
+      .roles("ADMIN")
+      .build();
+
+      User.UserBuilder user = User.builder();
+      UserDetails User = user
+      .username("omaima")
       .password(passwordEncoder.encode("abc123"))
       .roles("USER")
       .build();
+
       // keep user in memory
-    return new InMemoryUserDetailsManager(user);
+    return new InMemoryUserDetailsManager(Admin, User);
     }
     // This code creates a BCrypt password encoder
     @Bean
