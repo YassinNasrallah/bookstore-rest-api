@@ -1,52 +1,105 @@
-Bookstore REST API
+# Bookstore REST API
 
-A practice REST API for a bookstore, built with Java and Spring Boot. It lets clients read and add books, and manages users with secured access.
+A backend application built with **Java and Spring Boot** to manage a bookstore through a RESTful API. The project focuses on backend development fundamentals, including REST architecture, database integration, authentication, role-based authorization, and automated integration testing.
 
-What I built
-Books: get a book by its ID and add a new book.
-Users: create a new user, with user data kept in its own database table.
-Authentication: users log in with a username and password (HTTP Basic), and passwords are hashed with BCrypt.
-Testing: automated tests that call the API the way a real client would.
-How it works
+## Key Features
 
-A request passes through security first, then a controller, then a repository, which reads or writes the database.
+- **Book Management:** Retrieve books by ID and create new book records.
+- **User Management:** Register users and store their information in a dedicated database table.
+- **Authentication:** Secure API endpoints using HTTP Basic authentication.
+- **Password Security:** Hash user passwords using BCrypt instead of storing them in plain text.
+- **Role-Based Authorization:** Control access to book operations based on user roles.
+- **Integration Testing:** Test API endpoints through HTTP requests using `TestRestTemplate`.
 
-SQL
+## Architecture
 
-Defines the database tables, including one for books and one for users. Usually found in src/main/resources/schema.sql.
+The application follows a layered architecture that separates responsibilities and makes the code easier to maintain and extend.
 
-Repository
+A typical request follows this flow:
 
-The layer that talks to the database. The book repository finds and saves books, and the user repository saves and looks up users. Finding books by their owner (findByIdAndOwner, findByOwner) is part of the design for limiting who sees what.
+`HTTP Request → Spring Security → Controller → Repository → Database`
 
-Security config
+### Database
 
-Sets who can log in and what they may access. It uses HTTP Basic, hashes passwords with BCrypt, and currently has one in-memory user with the USER role.
+Uses an H2 relational database with SQL schema definitions in `src/main/resources/schema.sql`.
 
-Controllers
+The database contains dedicated tables for books and users.
 
-Receive HTTP requests and return responses. The book controller handles getting and adding books, and the user controller handles creating users.
+### Repository Layer
 
-Where the code lives
+Uses **Spring Data JDBC** to handle database operations.
 
-Java classes are in src/main/java/demo/bookstore, and tests are in src/test/java/demo/bookstore.
+- `BookRepository`: Handles book persistence and retrieval.
 
-Testing
 
-Tests use TestRestTemplate to send real HTTP requests, and cover things such as creating a user.
+The repository also includes owner-based query methods such as `findByIdAndOwner` and `findByOwner` to support resource ownership and access control.
 
-Planned checks for each role:
+### Security Configuration
 
-Action	Admin	User	Not logged in
-Read a book	Allowed	Allowed	Rejected (401)
-Add a book	Allowed	Forbidden (403)	Rejected (401)
-Update a book	Allowed	Forbidden (403)	Rejected (401)
-Delete a book	Allowed	Forbidden (403)	Rejected (401)
-Tech stack
-Java and Spring Boot
-Spring Security
-Spring Data JDBC
-H2 database
-What I'm working on
-Updating books.
-Role-based authorization: admins can add, update and delete books, while regular users can only read them.
+Spring Security handles authentication and authorization.
+
+- HTTP Basic authentication.
+- BCrypt password encoding.
+- Role-based access restrictions.
+- In-memory user configuration for development and testing.
+
+### Controller Layer
+
+Controllers expose the application's REST endpoints and handle incoming HTTP requests.
+
+- `BookStoreController`: Handles book-related operations.
+
+## Security & Authorization
+
+The intended access-control policy is:
+
+| Operation | ADMIN | USER | Unauthenticated |
+|---|---|---|---|
+| Read a book | Allowed | Allowed | 401 Unauthorized |
+| Create a book | Allowed | 403 Forbidden | 401 Unauthorized |
+| Update a book | Allowed | 403 Forbidden | 401 Unauthorized |
+| Delete a book | Allowed | 403 Forbidden | 401 Unauthorized |
+
+## Testing
+
+Integration tests use Spring Boot's `TestRestTemplate` to interact with the application through HTTP requests.
+
+The tests verify:
+
+- Successful API requests.
+- Authentication with valid credentials.
+- Access restrictions based on user roles.
+- Expected HTTP response statuses, including `200`, `201`, `401`, `403`, and `404`.
+
+## Technology Stack
+
+- **Language:** Java
+- **Framework:** Spring Boot
+- **Security:** Spring Security
+- **Database Access:** Spring Data JDBC
+- **Database:** H2
+- **Testing:** JUnit 5, AssertJ, TestRestTemplate
+- **Build Tool:** Maven
+
+## Project Structure
+
+```text
+src/
+├── main/
+│   ├── java/demo/bookstore/
+│   │   ├── controller/
+│   │   ├── repository/
+│   │   ├── security/
+│   │   └── ...
+│   └── resources/
+│       └── schema.sql
+└── test/
+    └── java/demo/bookstore/
+```
+
+## Current Development Goals
+
+- Complete book update functionality.
+- Finalize role-based authorization.
+- Expand integration test coverage.
+- Improve resource ownership and access control.
