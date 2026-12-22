@@ -1,117 +1,52 @@
-# Bookstore REST API
+Bookstore REST API
 
-A simple REST API for managing books, built with **Spring Boot**, **Spring Data JDBC** and an in-memory **H2** database. It includes integration tests written with `TestRestTemplate`.
+A practice REST API for a bookstore, built with Java and Spring Boot. It lets clients read and add books, and manages users with secured access.
 
-## Tech stack
+What I built
+Books: get a book by its ID and add a new book.
+Users: create a new user, with user data kept in its own database table.
+Authentication: users log in with a username and password (HTTP Basic), and passwords are hashed with BCrypt.
+Testing: automated tests that call the API the way a real client would.
+How it works
 
-- Java
-- Spring Boot (Spring Web, Spring Data JDBC)
-- H2 in-memory database
-- JUnit 5, AssertJ, JsonPath
-- Maven
+A request passes through security first, then a controller, then a repository, which reads or writes the database.
 
-## Features
+SQL
 
-- Get a book by id (`200 OK` or `404 Not Found`)
-- Create a new book (`201 Created` with a `Location` header)
-- Database tables and test data loaded automatically at startup
-- Integration tests for the found, not found and create cases
+Defines the database tables, including one for books and one for users. Usually found in src/main/resources/schema.sql.
 
-## Endpoints
+Repository
 
-| Method | URL | Description | Success | Errors |
-|---|---|---|---|---|
-| GET | `/books/{id}` | Get one book by id | `200 OK` | `404 Not Found` |
-| POST | `/books` | Create a new book | `201 Created` | |
+The layer that talks to the database. The book repository finds and saves books, and the user repository saves and looks up users. Finding books by their owner (findByIdAndOwner, findByOwner) is part of the design for limiting who sees what.
 
-### Example: get a book
+Security config
 
-```
-GET /books/1
-```
+Sets who can log in and what they may access. It uses HTTP Basic, hashes passwords with BCrypt, and currently has one in-memory user with the USER role.
 
-```json
-{
-  "id": 1,
-  "title": "Game of Thrones",
-  "author": "George R.R. Martin"
-}
-```
+Controllers
 
-### Example: create a book
+Receive HTTP requests and return responses. The book controller handles getting and adding books, and the user controller handles creating users.
 
-```
-POST /books
-Content-Type: application/json
-```
+Where the code lives
 
-```json
-{
-  "title": "Dune",
-  "author": "Frank Herbert"
-}
-```
+Java classes are in src/main/java/demo/bookstore, and tests are in src/test/java/demo/bookstore.
 
-Response:
+Testing
 
-```
-201 Created
-Location: http://localhost:8080/books/4
-```
+Tests use TestRestTemplate to send real HTTP requests, and cover things such as creating a user.
 
-Do not send an `id` in the request. The database generates it.
+Planned checks for each role:
 
-## Project structure
-
-```
-src/
-├── main/
-│   ├── java/demo/bookstore/
-│   │   ├── Book.java
-│   │   ├── BookRepository.java
-│   │   ├── BookStoreController.java
-│   │   └── BookstoreApplication.java
-│   └── resources/
-│       ├── schema.sql
-│       └── data.sql
-└── test/
-    └── java/demo/bookstore/
-        └── BookstoreApplicationTests.java
-```
-
-## Getting started
-
-### Requirements
-
-- JDK (the version set in `pom.xml`)
-- Maven (or use the included wrapper)
-
-### Run the application
-
-```bash
-git clone https://github.com/YassinNasrallah/bookstore-rest-api.git
-cd bookstore-rest-api
-./mvnw spring-boot:run
-```
-
-On Windows use `mvnw.cmd spring-boot:run`.
-
-The API runs on `http://localhost:8080`.
-
-### Run the tests
-
-```bash
-./mvnw test
-```
-
-## What I learned
-
-- Building REST endpoints with `@RestController`, `@GetMapping` and `@PostMapping`
-- Returning correct HTTP status codes (200, 201, 404)
-- Using Spring Data JDBC repositories (`CrudRepository`)
-- Writing integration tests with `TestRestTemplate` and JsonPath
-- Debugging a case-sensitive table name issue (`@Table("BOOKS")`) and an H2 identity column collision
-
-## Author
-
-Yassin Nasrallah: [GitHub](https://github.com/YassinNasrallah)
+Action	Admin	User	Not logged in
+Read a book	Allowed	Allowed	Rejected (401)
+Add a book	Allowed	Forbidden (403)	Rejected (401)
+Update a book	Allowed	Forbidden (403)	Rejected (401)
+Delete a book	Allowed	Forbidden (403)	Rejected (401)
+Tech stack
+Java and Spring Boot
+Spring Security
+Spring Data JDBC
+H2 database
+What I'm working on
+Updating books.
+Role-based authorization: admins can add, update and delete books, while regular users can only read them.
